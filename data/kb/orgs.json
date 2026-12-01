@@ -1,0 +1,18 @@
+[
+ {"id": "ec", "name_bn": "নির্বাচন কমিশন", "name_en": "Election Commission", "aliases": ["নির্বাচন কমিশন", "ইসি", "Election Commission"]},
+ {"id": "bangladesh-bank", "name_bn": "বাংলাদেশ ব্যাংক", "name_en": "Bangladesh Bank", "aliases": ["বাংলাদেশ ব্যাংক", "কেন্দ্রীয় ব্যাংক", "Bangladesh Bank"]},
+ {"id": "acc", "name_bn": "দুর্নীতি দমন কমিশন", "name_en": "Anti-Corruption Commission", "aliases": ["দুর্নীতি দমন কমিশন", "দুদক", "Anti-Corruption Commission", "ACC"]},
+ {"id": "parliament", "name_bn": "জাতীয় সংসদ", "name_en": "Jatiya Sangsad", "aliases": ["জাতীয় সংসদ", "সংসদ", "Jatiya Sangsad", "parliament"]},
+ {"id": "supreme-court", "name_bn": "সুপ্রিম কোর্ট", "name_en": "Supreme Court", "aliases": ["সুপ্রিম কোর্ট", "হাইকোর্ট", "আপিল বিভাগ", "Supreme Court", "High Court"]},
+ {"id": "police", "name_bn": "বাংলাদেশ পুলিশ", "name_en": "Bangladesh Police", "aliases": ["পুলিশ", "police", "ডিএমপি", "DMP"]},
+ {"id": "rab", "name_bn": "র‍্যাব", "name_en": "RAB", "aliases": ["র‍্যাব", "র‌্যাব", "RAB", "Rapid Action Battalion"]},
+ {"id": "army", "name_bn": "সেনাবাহিনী", "name_en": "Bangladesh Army", "aliases": ["সেনাবাহিনী", "সেনাবাহিনীর", "Bangladesh Army", "army"]},
+ {"id": "bgb", "name_bn": "বিজিবি", "name_en": "BGB", "aliases": ["বিজিবি", "BGB", "Border Guard Bangladesh"]},
+ {"id": "bgmea", "name_bn": "বিজিএমইএ", "name_en": "BGMEA", "aliases": ["বিজিএমইএ", "BGMEA"]},
+ {"id": "imf", "name_bn": "আইএমএফ", "name_en": "IMF", "aliases": ["আইএমএফ", "IMF", "International Monetary Fund"]},
+ {"id": "world-bank", "name_bn": "বিশ্বব্যাংক", "name_en": "World Bank", "aliases": ["বিশ্বব্যাংক", "বিশ্ব ব্যাংক", "World Bank"]},
+ {"id": "un", "name_bn": "জাতিসংঘ", "name_en": "United Nations", "aliases": ["জাতিসংঘ", "United Nations", "UN"]},
+ {"id": "bbs", "name_bn": "বাংলাদেশ পরিসংখ্যান ব্যুরো", "name_en": "Bangladesh Bureau of Statistics", "aliases": ["পরিসংখ্যান ব্যুরো", "বিবিএস", "BBS"]},
+ {"id": "dghs", "name_bn": "স্বাস্থ্য অধিদপ্তর", "name_en": "DGHS", "aliases": ["স্বাস্থ্য অধিদপ্তর", "DGHS"]},
+ {"id": "dhaka-university", "name_bn": "ঢাকা বিশ্ববিদ্যালয়", "name_en": "University of Dhaka", "aliases": ["ঢাকা বিশ্ববিদ্যালয়", "ঢাবি", "Dhaka University"]}
+]

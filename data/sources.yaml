@@ -1,0 +1,54 @@
+# নিউজ সোর্সের তালিকা।
+#
+# প্রতিটি সোর্সের জন্য শুধু হোমপেজ দিলেই চলে। ক্রলার নিজে থেকে খুঁজে নেয়:
+#   - হোমপেজের <link rel="alternate" type="application/rss+xml"> থেকে RSS/Atom ফিড
+#   - robots.txt এর "Sitemap:" লাইন থেকে সাইটম্যাপ (পুরনো খবরের আর্কাইভের জন্য)
+# কোনো সাইটের ফিড নিজে থেকে না পাওয়া গেলে `feeds:` এ সরাসরি ফিডের URL দিন।
+#
+# type: print_online | online | tv | agency | international | regional
+# lang: bn | en
+# enabled: false দিলে ক্রলার ওই সোর্স বাদ দেবে।
+
+sources:
+  # ---- জাতীয় দৈনিক (বাংলা) ----
+  - {id: prothomalo, name_bn: প্রথম আলো, name_en: Prothom Alo, url: "https://www.prothomalo.com", lang: bn, type: print_online}
+  - {id: jugantor, name_bn: যুগান্তর, name_en: Jugantor, url: "https://www.jugantor.com", lang: bn, type: print_online}
+  - {id: kalerkantho, name_bn: কালের কণ্ঠ, name_en: Kaler Kantho, url: "https://www.kalerkantho.com", lang: bn, type: print_online}
+  - {id: samakal, name_bn: সমকাল, name_en: Samakal, url: "https://samakal.com", lang: bn, type: print_online}
+  - {id: ittefaq, name_bn: ইত্তেফাক, name_en: Ittefaq, url: "https://www.ittefaq.com.bd", lang: bn, type: print_online}
+  - {id: bd-pratidin, name_bn: বাংলাদেশ প্রতিদিন, name_en: Bangladesh Pratidin, url: "https://www.bd-pratidin.com", lang: bn, type: print_online}
+  - {id: manabzamin, name_bn: মানবজমিন, name_en: Manab Zamin, url: "https://mzamin.com", lang: bn, type: print_online}
+  - {id: dailynayadiganta, name_bn: নয়া দিগন্ত, name_en: Naya Diganta, url: "https://www.dailynayadiganta.com", lang: bn, type: print_online}
+  - {id: deshrupantor, name_bn: দেশ রূপান্তর, name_en: Desh Rupantor, url: "https://www.deshrupantor.com", lang: bn, type: print_online}
+  - {id: ajkerpatrika, name_bn: আজকের পত্রিকা, name_en: Ajker Patrika, url: "https://www.ajkerpatrika.com", lang: bn, type: print_online}
+  - {id: bonikbarta, name_bn: বণিক বার্তা, name_en: Bonik Barta, url: "https://bonikbarta.com", lang: bn, type: print_online}
+
+  # ---- অনলাইন পোর্টাল ----
+  - {id: bdnews24-bn, name_bn: বিডিনিউজ২৪, name_en: bdnews24 (Bangla), url: "https://bangla.bdnews24.com", lang: bn, type: online}
+  - {id: banglatribune, name_bn: বাংলা ট্রিবিউন, name_en: Bangla Tribune, url: "https://www.banglatribune.com", lang: bn, type: online}
+  - {id: dhakapost, name_bn: ঢাকা পোস্ট, name_en: Dhaka Post, url: "https://www.dhakapost.com", lang: bn, type: online}
+  - {id: jagonews24, name_bn: জাগো নিউজ, name_en: Jago News 24, url: "https://www.jagonews24.com", lang: bn, type: online}
+  - {id: banglanews24, name_bn: বাংলানিউজ২৪, name_en: Banglanews24, url: "https://www.banglanews24.com", lang: bn, type: online}
+  - {id: risingbd, name_bn: রাইজিংবিডি, name_en: Risingbd, url: "https://www.risingbd.com", lang: bn, type: online}
+
+  # ---- জাতীয় দৈনিক (ইংরেজি) ----
+  - {id: dailystar, name_bn: দ্য ডেইলি স্টার, name_en: The Daily Star, url: "https://www.thedailystar.net", lang: en, type: print_online}
+  - {id: newage, name_bn: নিউ এজ, name_en: New Age, url: "https://www.newagebd.net", lang: en, type: print_online}
+  - {id: dhakatribune, name_bn: ঢাকা ট্রিবিউন, name_en: Dhaka Tribune, url: "https://www.dhakatribune.com", lang: en, type: print_online}
+  - {id: tbsnews, name_bn: দ্য বিজনেস স্ট্যান্ডার্ড, name_en: The Business Standard, url: "https://www.tbsnews.net", lang: en, type: print_online}
+  - {id: financialexpress, name_bn: দ্য ফিনান্সিয়াল এক্সপ্রেস, name_en: The Financial Express, url: "https://thefinancialexpress.com.bd", lang: en, type: print_online}
+  - {id: bdnews24-en, name_bn: বিডিনিউজ২৪ (ইংরেজি), name_en: bdnews24 (English), url: "https://bdnews24.com", lang: en, type: online}
+
+  # ---- সংবাদ সংস্থা ----
+  - {id: bss, name_bn: বাসস, name_en: BSS, url: "https://www.bssnews.net", lang: bn, type: agency}
+
+  # ---- টিভি চ্যানেলের অনলাইন ----
+  - {id: somoynews, name_bn: সময় টিভি, name_en: Somoy TV, url: "https://www.somoynews.tv", lang: bn, type: tv}
+  - {id: jamuna, name_bn: যমুনা টিভি, name_en: Jamuna TV, url: "https://jamuna.tv", lang: bn, type: tv}
+  - {id: channel24, name_bn: চ্যানেল ২৪, name_en: Channel 24, url: "https://www.channel24bd.tv", lang: bn, type: tv}
+  - {id: ekattor, name_bn: একাত্তর টিভি, name_en: Ekattor TV, url: "https://ekattor.tv", lang: bn, type: tv}
+
+  # ---- আন্তর্জাতিক মিডিয়ার বাংলা বিভাগ ----
+  - {id: bbc-bangla, name_bn: বিবিসি বাংলা, name_en: BBC Bangla, url: "https://www.bbc.com/bengali", lang: bn, type: international,
+     feeds: ["https://feeds.bbci.co.uk/bengali/rss.xml"]}
+  - {id: dw-bangla, name_bn: ডয়চে ভেলে বাংলা, name_en: DW Bangla, url: "https://www.dw.com/bn", lang: bn, type: international}

@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>সংবাদচিত্র · বাংলাদেশ নিউজ অ্যানালাইসিস</title>
+<meta name="description" content="বাংলাদেশের সংবাদমাধ্যমের খবর খোঁজা, সময় ধরে ট্রেন্ড দেখা ও বিশ্লেষণের প্লাটফর্ম">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/vendor/leaflet.css">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230b6e4f'/%3E%3Ccircle cx='16' cy='16' r='7' fill='%23e63946'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div>
+      <div class="brand-name">সংবাদচিত্র</div>
+      <div class="brand-sub" id="stats-line">লোড হচ্ছে…</div>
+    </div>
+  </div>
+  <div class="top-actions">
+    <a class="btn ghost small" href="/docs" target="_blank" rel="noopener">API</a>
+    <button class="btn ghost small" id="theme-btn" title="লাইট/ডার্ক মোড" aria-label="লাইট/ডার্ক মোড">◐</button>
+  </div>
+</header>
+
+<div class="demo-banner" id="demo-banner" hidden>
+  এখানে <b>নমুনা ডেটা</b> দেখানো হচ্ছে: সোর্স, ব্যক্তি ও রাজনৈতিক দল সবই কাল্পনিক। আসল খবর আনতে সার্ভারে <code>python -m newsbd crawl</code> চালান।
+</div>
+
+<section class="searchbar">
+  <form id="search-form" autocomplete="off">
+    <div class="q-wrap">
+      <input id="q" type="search" placeholder="কিওয়ার্ড, ব্যক্তি, দল বা বাক্যাংশ লিখুন… যেমন: ডেঙ্গু মৃত্যু, &quot;পদ্মা সেতু&quot;, বিদ্যুৎ OR গ্যাস" aria-label="সার্চ">
+      <button type="button" class="help-btn" id="help-btn" title="সার্চের নিয়ম" aria-label="সার্চের নিয়ম">?</button>
+    </div>
+    <div class="dates">
+      <label>থেকে <input type="date" id="from"></label>
+      <label>পর্যন্ত <input type="date" id="to"></label>
+      <div class="presets" role="group" aria-label="সময়সীমা">
+        <button type="button" data-days="7">৭ দিন</button>
+        <button type="button" data-days="30">৩০ দিন</button>
+        <button type="button" data-days="365">১ বছর</button>
+        <button type="button" data-days="0">সব</button>
+      </div>
+    </div>
+    <button class="btn primary" type="submit">খুঁজুন</button>
+    <button class="btn ghost filters-toggle" type="button" id="filters-toggle">ফিল্টার <span id="filter-count"></span></button>
+  </form>
+  <div class="help" id="help" hidden>
+    <table>
+      <tr><td><code>ডেঙ্গু মৃত্যু</code></td><td>দুটো শব্দই আছে এমন খবর</td></tr>
+      <tr><td><code>বিদ্যুৎ OR গ্যাস</code></td><td>যেকোনো একটি (OR বা অথবা)</td></tr>
+      <tr><td><code>নির্বাচন -স্থানীয়</code></td><td>"স্থানীয়" শব্দ বাদ দিয়ে</td></tr>
+      <tr><td><code>"পদ্মা সেতু"</code></td><td>হুবহু বাক্যাংশ</td></tr>
+      <tr><td><code>"ডেঙ্গু মৃত্যু"~10</code></td><td>দুই শব্দ ১০ শব্দের মধ্যে</td></tr>
+      <tr><td><code>রোহিঙ্গা*</code></td><td>এই অংশ দিয়ে শুরু সব শব্দ</td></tr>
+      <tr><td><code>title:বাজেট</code></td><td>শুধু শিরোনামে</td></tr>
+      <tr><td><code>(বিদ্যুৎ OR গ্যাস) সংকট</code></td><td>বন্ধনী দিয়ে গ্রুপ</td></tr>
+    </table>
+    <p>বানানের ভিন্নতা (সরকার/শরকার, ঈদ/ইদ) আর বিভক্তি (নির্বাচনে, নির্বাচনের) নিজে থেকে মিলে যায়। ব্যক্তি বা দলের নাম বাংলায় লিখলে ইংরেজি রূপও খোঁজা হয়।</p>
+  </div>
+  <div class="active-filters" id="active-filters"></div>
+</section>
+
+<nav class="tabs" role="tablist">
+  <button role="tab" data-tab="news" class="active">খবর</button>
+  <button role="tab" data-tab="trends">ট্রেন্ড</button>
+  <button role="tab" data-tab="map">ম্যাপ</button>
+  <button role="tab" data-tab="entities">ব্যক্তি ও দল</button>
+  <button role="tab" data-tab="media">মিডিয়া তুলনা</button>
+  <button role="tab" data-tab="context">প্রেক্ষাপট</button>
+  <button role="tab" data-tab="saved">সেভ করা</button>
+</nav>
+
+<main class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="ফিল্টার">
+    <div class="side-head"><b>ফিল্টার</b><button class="btn ghost small" id="clear-filters">সব মুছুন</button></div>
+    <div class="fgroup">
+      <label class="ftitle" for="f-division">বিভাগ</label>
+      <select id="f-division"><option value="">সব বিভাগ</option></select>
+    </div>
+    <div class="fgroup"><div class="ftitle">ভাষা</div><div id="f-lang" class="chips-box"></div></div>
+    <div class="fgroup"><div class="ftitle">সেন্টিমেন্ট</div><div id="f-sentiment" class="chips-box"></div></div>
+    <div class="fgroup"><div class="ftitle">কনটেন্টের ধরন</div><div id="f-ctype" class="chips-box"></div></div>
+    <div class="fgroup"><div class="ftitle">সোর্সের ধরন</div><div id="f-stype" class="chips-box"></div></div>
+    <div class="fgroup"><div class="ftitle">সোর্স</div><div id="f-sources" class="checklist"></div></div>
+    <div class="fgroup"><label class="check"><input type="checkbox" id="f-title"> শুধু শিরোনামে খুঁজুন</label></div>
+    <div class="fgroup"><label class="check"><input type="checkbox" id="f-expand" checked> নামের সব রূপ খুঁজুন</label></div>
+    <div id="f-entities"></div>
+  </aside>
+
+  <section class="content">
+    <!-- খবর -->
+    <div class="view" id="view-news">
+      <div class="toolbar">
+        <div id="news-summary" class="muted"></div>
+        <div class="toolbar-right">
+          <select id="sort" aria-label="সাজানো">
+            <option value="relevance">প্রাসঙ্গিকতা</option>
+            <option value="newest">নতুন আগে</option>
+            <option value="oldest">পুরনো আগে</option>
+            <option value="sentiment_neg">নেতিবাচক আগে</option>
+            <option value="sentiment_pos">ইতিবাচক আগে</option>
+          </select>
+          <label class="check small"><input type="checkbox" id="group" checked> একই ঘটনা একসাথে</label>
+          <button class="btn ghost small" id="export-btn">CSV ডাউনলোড</button>
+          <button class="btn ghost small" id="save-btn">সার্চ সেভ</button>
+        </div>
+      </div>
+      <div id="expanded-note" class="note" hidden></div>
+      <div id="results"></div>
+      <div id="pager" class="pager"></div>
+    </div>
+
+    <!-- ট্রেন্ড -->
+    <div class="view" id="view-trends" hidden>
+      <div class="card">
+        <div class="term-input">
+          <div id="term-chips" class="term-chips"></div>
+          <input id="term-add" placeholder="তুলনার জন্য কিওয়ার্ড লিখে Enter চাপুন (সর্বোচ্চ ৮টি)">
+        </div>
+        <div class="toolbar">
+          <div class="seg" id="interval" role="group" aria-label="সময়ের একক">
+            <button data-v="auto" class="active">স্বয়ংক্রিয়</button><button data-v="day">দিন</button><button data-v="week">সপ্তাহ</button><button data-v="month">মাস</button><button data-v="year">বছর</button>
+          </div>
+          <div class="seg" id="metric" role="group" aria-label="মাপ">
+            <button data-v="share" class="active">মোট খবরের %</button><button data-v="count">খবরের সংখ্যা</button>
+          </div>
+          <label class="check small"><input type="checkbox" id="show-events" checked> গুরুত্বপূর্ণ ঘটনা</label>
+        </div>
+        <div class="chart-box tall"><canvas id="trend-chart"></canvas></div>
+        <p class="muted small">“মোট খবরের %” মানে ওই সময়ের সব খবরের মধ্যে কত শতাংশে কিওয়ার্ডটি এসেছে। এতে খবরের মোট সংখ্যা বাড়া-কমার প্রভাব বাদ যায়।</p>
+      </div>
+      <div class="grid2">
+        <div class="card"><h3>কিওয়ার্ড অনুযায়ী সেন্টিমেন্ট</h3><div class="chart-box"><canvas id="trend-sent-chart"></canvas></div></div>
+        <div class="card"><h3>সারসংক্ষেপ</h3><div id="trend-summary"></div></div>
+      </div>
+      <div class="card"><h3>হঠাৎ বৃদ্ধি: কখন, কেন</h3><div id="spikes"></div></div>
+    </div>
+
+    <!-- ম্যাপ -->
+    <div class="view" id="view-map" hidden>
+      <div class="toolbar">
+        <div class="seg" id="map-metric" role="group" aria-label="মাপ">
+          <button data-v="n" class="active">খবরের সংখ্যা</button><button data-v="share">জেলার মোট খবরের %</button>
+        </div>
+        <div class="muted small">জেলায় ক্লিক করলে সেই জেলার খবর ফিল্টার হবে</div>
+      </div>
+      <div class="grid-map">
+        <div class="card nopad"><div id="map"></div></div>
+        <div class="card"><h3>বিভাগ</h3><div id="div-bars"></div><h3>জেলা</h3><div id="district-table" class="scroll"></div></div>
+      </div>
+    </div>
+
+    <!-- ব্যক্তি ও দল -->
+    <div class="view" id="view-entities" hidden>
+      <div class="toolbar">
+        <div class="seg" id="etype" role="group" aria-label="ধরন">
+          <button data-v="person" class="active">ব্যক্তি</button><button data-v="party">দল</button><button data-v="org">প্রতিষ্ঠান</button><button data-v="theme">ইস্যু</button><button data-v="seat">সংসদীয় আসন</button><button data-v="district">জেলা</button>
+        </div>
+        <input id="ename" type="search" placeholder="নাম দিয়ে খুঁজুন" aria-label="নাম দিয়ে খুঁজুন">
+      </div>
+      <div class="grid-ent">
+        <div class="card"><div id="entity-list" class="scroll tall"></div></div>
+        <div class="card" id="entity-profile"><div class="empty">বাম পাশের তালিকা থেকে একটি নাম বেছে নিন</div></div>
+      </div>
+    </div>
+
+    <!-- মিডিয়া তুলনা -->
+    <div class="view" id="view-media" hidden>
+      <div class="card"><h3>কোন মিডিয়া কতটা গুরুত্ব দিয়েছে</h3>
+        <p class="muted small">প্রতিটি সোর্সের মোট খবরের মধ্যে কত শতাংশ এই সার্চের সঙ্গে মেলে। সার্চ না দিলে মোট খবরের সংখ্যা দেখায়।</p>
+        <div class="chart-box tall"><canvas id="media-chart"></canvas></div></div>
+      <div class="card"><h3>কোন সুরে লিখেছে</h3><div class="chart-box tall"><canvas id="media-sent-chart"></canvas></div></div>
+      <div class="card"><div id="media-table" class="scroll"></div></div>
+    </div>
+
+    <!-- প্রেক্ষাপট -->
+    <div class="view" id="view-context" hidden>
+      <div class="grid2">
+        <div class="card"><h3>গুরুত্বপূর্ণ সংশ্লিষ্ট শব্দ</h3><p class="muted small">এই খবরগুলোতে সাধারণের তুলনায় বেশি আসা শব্দ। বড় অক্ষর মানে বেশি গুরুত্বপূর্ণ।</p><div id="sig-terms" class="cloud"></div></div>
+        <div class="card"><h3>একই খবরে যারা আসে</h3><div id="cooc"></div></div>
+      </div>
+      <div class="card"><h3>শব্দের প্রেক্ষাপট (KWIC)</h3><p class="muted small">কিওয়ার্ডটি কোন বাক্যে কীভাবে ব্যবহার হয়েছে।</p><div id="kwic" class="kwic"></div></div>
+    </div>
+
+    <!-- সেভ করা -->
+    <div class="view" id="view-saved" hidden>
+      <div class="card">
+        <h3>সেভ করা সার্চ ও অ্যালার্ট</h3>
+        <p class="muted small">সার্চ সেভ করলে নতুন খবর এলে ইমেইলে জানানো যায় (সার্ভারে SMTP সেট করা থাকলে)।</p>
+        <div id="saved-list"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="article-modal">
+  <form method="dialog" class="modal-close"><button aria-label="বন্ধ করুন">✕</button></form>
+  <div id="article-body"></div>
+</dialog>
+
+<dialog id="save-modal">
+  <form id="save-form" class="save-form">
+    <h3>সার্চ সেভ করুন</h3>
+    <label>নাম <input id="save-name" required placeholder="যেমন: ঢাকা-১০ আসনের খবর"></label>
+    <label>অ্যালার্টের ইমেইল (ঐচ্ছিক) <input id="save-email" type="email" placeholder="you@example.com"></label>
+    <div class="row-end"><button type="button" class="btn ghost" id="save-cancel">বাতিল</button><button class="btn primary">সেভ</button></div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="/static/vendor/chart.umd.min.js"></script>
+<script src="/static/vendor/leaflet.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
