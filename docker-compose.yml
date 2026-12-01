@@ -1,0 +1,20 @@
+# চালু করুন:  docker compose up -d
+# প্রথমবার নমুনা ডেটা দেখতে:  docker compose run --rm web python -m newsbd demo
+services:
+  web:
+    build: .
+    ports: ["8000:8000"]
+    volumes: ["newsbd-data:/data"]
+    env_file: [{path: .env, required: false}]
+    restart: unless-stopped
+
+  # প্রতি ১৫ মিনিটে নতুন খবর আনে ও অ্যালার্ট পাঠায়
+  crawler:
+    build: .
+    command: ["python", "-m", "newsbd", "crawl", "--loop", "900", "--alerts"]
+    volumes: ["newsbd-data:/data"]
+    env_file: [{path: .env, required: false}]
+    restart: unless-stopped
+
+volumes:
+  newsbd-data:
