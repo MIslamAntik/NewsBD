@@ -67,6 +67,7 @@
 </section>
 
 <nav class="tabs" role="tablist">
+  <button role="tab" data-tab="live" class="live-tab">● লাইভ সার্চ</button>
   <button role="tab" data-tab="news" class="active">খবর</button>
   <button role="tab" data-tab="trends">ট্রেন্ড</button>
   <button role="tab" data-tab="map">ম্যাপ</button>
@@ -94,6 +95,39 @@
   </aside>
 
   <section class="content">
+    <!-- লাইভ সার্চ -->
+    <div class="view" id="view-live" hidden>
+      <div class="card">
+        <h3>ইন্টারনেট থেকে এখনই খুঁজুন</h3>
+        <p class="muted small">কিওয়ার্ড, সময় আর মিডিয়া বেছে দিন। সফটওয়্যার Google News থেকে ওই মিডিয়াগুলোর খবর খুঁজে এনে বিশ্লেষণ করবে। ব্যক্তি বা দলের নাম দিলে ইংরেজি পত্রিকায় ইংরেজি নামেও খুঁজবে (যেমন বিএনপি → BNP)। আনা খবর ডেটাবেসে জমা থাকে।</p>
+        <form id="live-form" class="live-form" autocomplete="off">
+          <label class="lf-row"><span class="ftitle">কিওয়ার্ড</span>
+            <input id="live-kw" required placeholder="যেমন: বিএনপি, ডেঙ্গু, পদ্মা সেতু"></label>
+          <div class="lf-row"><span class="ftitle">সময়</span>
+            <div class="seg" id="live-days" role="group" aria-label="সময়">
+              <button type="button" data-v="1">আজ</button><button type="button" data-v="3">৩ দিন</button><button type="button" data-v="7" class="active">৭ দিন</button><button type="button" data-v="30">৩০ দিন</button><button type="button" data-v="custom">নিজে বাছুন</button>
+            </div>
+            <div class="dates" id="live-custom" hidden>
+              <label>থেকে <input type="date" id="live-from"></label>
+              <label>পর্যন্ত <input type="date" id="live-to"></label>
+            </div>
+          </div>
+          <div class="lf-row"><span class="ftitle">মিডিয়া <span class="muted small" id="live-src-count"></span></span>
+            <div id="live-sources" class="live-sources"></div>
+          </div>
+          <details class="lf-row">
+            <summary class="ftitle">আরও অপশন</summary>
+            <label class="check"><input type="checkbox" id="live-google" checked> Google News থেকে খুঁজুন</label>
+            <label class="check"><input type="checkbox" id="live-gdelt"> GDELT থেকেও খুঁজুন <span class="muted small">(বিনামূল্যের গবেষণা ডেটাবেস, সরাসরি লিংক দেয়, শেষ ৩ মাস)</span></label>
+            <label class="check"><input type="checkbox" id="live-full" checked> প্রতিটি খবরের পুরো লেখা আনুন <span class="muted small">(ধীর, তবে বিশ্লেষণ ভালো হয়)</span></label>
+          </details>
+          <div class="row-end"><button class="btn primary" id="live-start">খোঁজা শুরু করুন</button></div>
+        </form>
+      </div>
+      <div class="card" id="live-progress" hidden></div>
+      <div class="card"><h3>আগের লাইভ সার্চ</h3><div id="live-history"></div></div>
+    </div>
+
     <!-- খবর -->
     <div class="view" id="view-news">
       <div class="toolbar">

@@ -133,8 +133,15 @@ class Fetcher:
             sm = [f"{p.scheme}://{p.netloc}/sitemap.xml"]
         return sm
 
-    def get(self, url: str) -> httpx.Response | None:
-        if not self.allowed(url):
+    def get(self, url: str, check_robots: bool = True) -> httpx.Response | None:
+        return self.request("GET", url, check_robots=check_robots)
+
+    def post(self, url: str, data: dict) -> httpx.Response | None:
+        return self.request("POST", url, data=data, check_robots=False)
+
+    def request(self, method: str, url: str, data: dict | None = None,
+                check_robots: bool = True) -> httpx.Response | None:
+        if check_robots and not self.allowed(url):
             log.info("robots.txt অনুমতি দেয়নি: %s", url)
             return None
         host = urlparse(url).netloc
@@ -143,7 +150,7 @@ class Fetcher:
             if wait > 0:
                 time.sleep(wait)
             try:
-                r = self.client.get(url)
+                r = self.client.request(method, url, data=data)
             except httpx.HTTPError as e:
                 log.warning("আনা যায়নি %s: %s", url, e)
                 return None

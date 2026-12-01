@@ -40,6 +40,7 @@ const DEFAULTS = {
   q: "", from: "", to: "", source: [], source_type: [], lang: "", content_type: [], sentiment: [], entity: [],
   division: "", title_only: false, expand: true, tab: "news", page: 1, sort: "relevance", group: true,
   terms: [], interval: "auto", metric: "share", events: true, etype: "person", eid: "", map_metric: "n",
+  live: "",
 };
 const ARRAYS = ["source", "source_type", "content_type", "sentiment", "entity", "terms"];
 const BOOLS = ["title_only", "expand", "group", "events"];
@@ -74,6 +75,7 @@ function apiParams(extra = {}) {
   if (S.to) p.set("to", S.to);
   if (S.lang) p.set("lang", S.lang);
   if (S.division) p.set("division", S.division);
+  if (S.live) p.set("live", S.live);
   if (S.title_only) p.set("title_only", "true");
   if (!S.expand) p.set("expand", "false");
   S.source.forEach((x) => p.append("source", x));
@@ -238,6 +240,7 @@ function renderActiveFilters() {
   if (S.lang) add(`ভাষা: ${LABELS.lang[S.lang]}`, () => (S.lang = ""));
   if (S.division) add(`বিভাগ: ${S.division}`, () => (S.division = ""));
   if (S.title_only) add("শুধু শিরোনাম", () => (S.title_only = false));
+  if (S.live) add(`লাইভ সার্চ: ${liveNames[S.live] || "#" + bn(S.live)}`, () => (S.live = ""));
   const n = el.children.length;
   $("#filter-count").textContent = n ? `(${bn(n)})` : "";
 }
@@ -633,7 +636,137 @@ function currentFilterObject() {
 }
 
 // ------------------------------------------------------------------ নিয়ন্ত্রণ
-const LOADERS = { news: loadNews, trends: loadTrends, map: loadMap, entities: loadEntities, media: loadMedia, context: loadContext, saved: loadSaved };
+// ------------------------------------------------------------------ লাইভ সার্চ
+const liveNames = {};
+let liveSources = null, livePoll = null, liveDays = "7";
+const LIVE_SEL_KEY = "newsbd-live-sources";
+function liveSelected() {
+  try { const v = JSON.parse(localStorage.getItem(LIVE_SEL_KEY) || "null"); if (Array.isArray(v)) return v; } catch (_) { /* ignore */ }
+  return null;
+}
+function saveLiveSelected() {
+  const ids = $$("#live-sources input:checked").map((i) => i.value);
+  try { localStorage.setItem(LIVE_SEL_KEY, JSON.stringify(ids)); } catch (_) { /* ignore */ }
+  $("#live-src-count").textContent = `(${bn(ids.length)} / ${bn(liveSources.length)} টি বাছাই)`;
+}
+async function loadLive() {
+  if (!$("#live-kw").value && S.q) $("#live-kw").value = S.q;
+  if (!liveSources) {
+    try { liveSources = await api("live/sources"); } catch (e) { showError($("#live-sources"), e); return; }
+    const sel = liveSelected();
+    const box = $("#live-sources");
+    box.innerHTML = "";
+    for (const [lang, label] of [["bn", "বাংলা"], ["en", "ইংরেজি"]]) {
+      const list = liveSources.filter((x) => x.lang === lang);
+      if (!list.length) continue;
+      const g = document.createElement("div");
+      g.className = "grp";
+      g.innerHTML = `${label} <button type="button" data-all>সব</button><button type="button" data-none>কোনোটি না</button>`;
+      g.querySelector("[data-all]").onclick = () => { $$(`#live-sources input[data-lang=${lang}]`).forEach((i) => (i.checked = true)); saveLiveSelected(); };
+      g.querySelector("[data-none]").onclick = () => { $$(`#live-sources input[data-lang=${lang}]`).forEach((i) => (i.checked = false)); saveLiveSelected(); };
+      box.appendChild(g);
+      for (const src of list) {
+        const l = document.createElement("label");
+        l.className = "check";
+        l.title = src.site;
+        l.innerHTML = `<input type="checkbox" value="${esc(src.id)}" data-lang="${lang}" ${!sel || sel.includes(src.id) ? "checked" : ""}> ${esc(src.name_bn)}`;
+        l.querySelector("input").onchange = saveLiveSelected;
+        box.appendChild(l);
+      }
+    }
+    saveLiveSelected();
+  }
+  loadLiveHistory();
+  if (S.live) showLiveProgress(+S.live, false);
+}
+async function loadLiveHistory() {
+  const box = $("#live-history");
+  try {
+    const list = await api("live");
+    list.forEach((x) => (liveNames[x.id] = x.keyword));
+    renderActiveFilters();
+    box.innerHTML = list.length ? `<table class="data"><tr><th>কিওয়ার্ড</th><th>সময়</th><th class="num">মিডিয়া</th><th>অবস্থা</th><th class="num">খবর</th><th>কবে</th><th></th></tr>${list.map((x) => `
+      <tr><td><b>${esc(x.keyword)}</b></td><td>${fmtDate(x.params.date_from)} – ${fmtDate(x.params.date_to)}</td>
+      <td class="num">${x.params.sources.length ? bn(x.params.sources.length) : "সব"}</td><td>${liveStatusLabel(x.status)}</td>
+      <td class="num">${num(x.linked)}</td><td>${fmtDate(x.created_at, true)}</td>
+      <td><button class="btn ghost small" data-view="${x.id}">দেখুন</button></td></tr>`).join("")}</table>`
+      : `<div class="empty">এখনো কোনো লাইভ সার্চ করা হয়নি।</div>`;
+    $$("[data-view]", box).forEach((b) => (b.onclick = () => { S.live = b.dataset.view; S.q = ""; syncInputs(); S.tab = "news"; S.page = 1; go(); }));
+  } catch (e) { showError(box, e); }
+}
+function liveStatusLabel(st) {
+  return { queued: "অপেক্ষায়", running: "চলছে…", done: "সম্পন্ন ✓", error: "সমস্যা", cancelled: "থামানো হয়েছে" }[st] || st;
+}
+async function startLive(e) {
+  e.preventDefault();
+  const kw = $("#live-kw").value.trim();
+  if (!kw) return;
+  const sources = $$("#live-sources input:checked").map((i) => i.value);
+  if (!sources.length) { toast("অন্তত একটি মিডিয়া বাছাই করুন"); return; }
+  const providers = [];
+  if ($("#live-google").checked) providers.push("google");
+  if ($("#live-gdelt").checked) providers.push("gdelt");
+  if (!providers.length) { toast("Google News বা GDELT, অন্তত একটি বাছাই করুন"); return; }
+  const body = { keyword: kw, sources: sources.length === liveSources.length ? [] : sources, providers, fetch_full: $("#live-full").checked };
+  if (liveDays === "custom") {
+    body.date_from = $("#live-from").value; body.date_to = $("#live-to").value;
+    if (!body.date_from || !body.date_to) { toast("শুরু ও শেষের তারিখ দিন"); return; }
+  } else body.days = +liveDays;
+  $("#live-start").disabled = true;
+  try {
+    const r = await fetch("/api/live", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || "শুরু করা যায়নি");
+    liveNames[d.id] = kw;
+    S.live = String(d.id);
+    writeHash();
+    showLiveProgress(d.id, true);
+  } catch (err) { toast(err.message); }
+  finally { $("#live-start").disabled = false; }
+}
+async function showLiveProgress(id, scroll) {
+  const box = $("#live-progress");
+  box.hidden = false;
+  clearTimeout(livePoll);
+  let d;
+  try { d = await api(`live/${id}`); } catch (e) { showError(box, e); return; }
+  liveNames[id] = d.keyword;
+  const running = d.status === "queued" || d.status === "running";
+  const total = Math.max(1, d.found - d.existing);
+  const done = d.added + d.failed;
+  const pct = d.stage === "fetch" || d.stage === "done" ? Math.min(100, (100 * done) / total) : 0;
+  const stage = d.stage === "search" || d.status === "queued" ? "খবর খোঁজা হচ্ছে…" : d.stage === "fetch" ? "খবরের লেখা আনা ও বিশ্লেষণ হচ্ছে…" : liveStatusLabel(d.status);
+  box.innerHTML = `
+    <h3>“${esc(d.keyword)}”: ${stage}</h3>
+    <div class="progress ${running && d.stage !== "fetch" ? "indeterminate" : ""}"><div style="width:${d.status === "done" ? 100 : pct}%"></div></div>
+    <div class="kpis">
+      <div class="kpi"><b>${num(d.found)}</b><span>খবর পাওয়া গেছে</span></div>
+      <div class="kpi"><b>${num(d.added)}</b><span>নতুন যোগ হয়েছে</span></div>
+      <div class="kpi"><b>${num(d.existing)}</b><span>আগেই ছিল</span></div>
+      <div class="kpi"><b>${num(d.failed)}</b><span>আনা যায়নি</span></div>
+    </div>
+    <div class="live-log">${esc(d.log.slice(-12).join("\n"))}</div>
+    ${d.error ? `<div class="error">${esc(d.error)}</div>` : ""}
+    <div class="live-actions">
+      ${running ? `<button class="btn" id="live-cancel">থামান</button>` : ""}
+      ${d.linked ? `<button class="btn primary" data-go="news">খবরগুলো দেখুন (${bn(d.linked)})</button>
+        <button class="btn" data-go="trends">ট্রেন্ড</button><button class="btn" data-go="media">মিডিয়া তুলনা</button>
+        <button class="btn" data-go="entities">ব্যক্তি ও দল</button><button class="btn" data-go="context">প্রেক্ষাপট</button>` : ""}
+    </div>
+    ${!running && !d.linked && d.status === "done" ? `<p class="muted">কোনো খবর পাওয়া যায়নি। অন্য বানান, বেশি সময় বা বেশি মিডিয়া দিয়ে চেষ্টা করুন। Google News এ প্রবেশ করা না গেলে “আরও অপশন” থেকে GDELT চালু করে দেখুন।</p>` : ""}`;
+  const c = $("#live-cancel");
+  if (c) c.onclick = async () => { await fetch(`/api/live/${id}/cancel`, { method: "POST" }); showLiveProgress(id, false); };
+  $$("[data-go]", box).forEach((b) => (b.onclick = () => {
+    S.live = String(id); S.q = ""; S.page = 1; S.tab = b.dataset.go;
+    if (b.dataset.go === "trends") S.terms = [d.keyword];
+    syncInputs(); go();
+  }));
+  if (scroll) box.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (running && S.tab === "live") livePoll = setTimeout(() => showLiveProgress(id, false), 1500);
+  else if (!running) { facetsKey = ""; loadLiveHistory(); refreshStats(); }
+}
+
+const LOADERS = { live: loadLive, news: loadNews, trends: loadTrends, map: loadMap, entities: loadEntities, media: loadMedia, context: loadContext, saved: loadSaved };
 let facetsKey = "";
 async function go() {
   writeHash();
@@ -724,7 +857,23 @@ function bind() {
     try { localStorage.setItem("newsbd-theme", root.dataset.theme); } catch (_) { /* ব্যক্তিগত মোড */ }
     go();
   };
+  $("#live-form").onsubmit = startLive;
+  $$("#live-days button").forEach((b) => (b.onclick = () => {
+    liveDays = b.dataset.v;
+    $$("#live-days button").forEach((x) => x.classList.toggle("active", x === b));
+    $("#live-custom").hidden = liveDays !== "custom";
+  }));
   window.addEventListener("hashchange", () => { readHash(); syncInputs(); go(); });
+}
+
+async function refreshStats() {
+  try {
+    STATS = await api("stats");
+    $("#stats-line").textContent = STATS.articles
+      ? `${num(STATS.articles)} টি খবর · ${bn(STATS.sources.filter((s) => s.n).length)} টি সোর্স · ${fmtDate(STATS.date_from)} থেকে ${fmtDate(STATS.date_to)}`
+      : "এখনো কোনো খবর নেই";
+    $("#demo-banner").hidden = !STATS.demo_articles;
+  } catch (_) { /* ignore */ }
 }
 
 async function init() {

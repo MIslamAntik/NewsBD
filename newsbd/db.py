@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS articles (
     sh_b0 INTEGER, sh_b1 INTEGER, sh_b2 INTEGER, sh_b3 INTEGER,
     cluster_id INTEGER,
     word_count INTEGER NOT NULL DEFAULT 0,
+    text_status TEXT NOT NULL DEFAULT 'full',    -- full | snippet (পুরো লেখা আনা যায়নি)
     is_demo INTEGER NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS ix_articles_date ON articles(pub_date);
@@ -109,6 +110,31 @@ CREATE TABLE IF NOT EXISTS saved_searches (
     last_article_id INTEGER NOT NULL DEFAULT 0
 );
 
+-- লাইভ সার্চ: ব্যবহারকারী চাইলে তখনই Google News/GDELT থেকে খবর আনা
+CREATE TABLE IF NOT EXISTS live_searches (
+    id INTEGER PRIMARY KEY,
+    keyword TEXT NOT NULL,
+    params TEXT NOT NULL,                -- JSON: তারিখ, সোর্স, প্রোভাইডার
+    status TEXT NOT NULL,                -- queued | running | done | error | cancelled
+    stage TEXT NOT NULL DEFAULT '',
+    found INTEGER NOT NULL DEFAULT 0,    -- সার্চে পাওয়া লিংক
+    fetched INTEGER NOT NULL DEFAULT 0,  -- পুরো লেখা আনা হয়েছে
+    added INTEGER NOT NULL DEFAULT 0,    -- নতুন যোগ হয়েছে
+    existing INTEGER NOT NULL DEFAULT 0, -- আগেই ডেটাবেসে ছিল
+    failed INTEGER NOT NULL DEFAULT 0,
+    log TEXT NOT NULL DEFAULT '[]',      -- JSON: প্রতিটি ধাপের বার্তা
+    error TEXT,
+    created_at TEXT NOT NULL,
+    finished_at TEXT
+);
+CREATE TABLE IF NOT EXISTS live_search_articles (
+    search_id INTEGER NOT NULL REFERENCES live_searches(id) ON DELETE CASCADE,
+    article_id INTEGER NOT NULL REFERENCES articles(id) ON DELETE CASCADE,
+    provider TEXT,
+    PRIMARY KEY (search_id, article_id)
+);
+CREATE INDEX IF NOT EXISTS ix_lsa_article ON live_search_articles(article_id);
+
 CREATE TABLE IF NOT EXISTS crawl_state (
     url TEXT PRIMARY KEY,
     source_id TEXT,
@@ -130,7 +156,17 @@ def connect(path: Path | str | None = None) -> sqlite3.Connection:
     return conn
 
 
+# পুরনো ডেটাবেসে নতুন কলাম যোগ করার জন্য (ব্যবহারকারীর জমা খবর না মুছে)
+MIGRATIONS = [
+    ("articles", "text_status", "ALTER TABLE articles ADD COLUMN text_status TEXT NOT NULL DEFAULT 'full'"),
+]
+
+
 def init(conn: sqlite3.Connection) -> None:
+    for table, col, sql in MIGRATIONS:
+        cols = {r[1] for r in conn.execute(f"PRAGMA table_info({table})")}
+        if cols and col not in cols:
+            conn.execute(sql)
     conn.executescript(SCHEMA)
     conn.commit()
 

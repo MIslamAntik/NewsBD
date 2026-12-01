@@ -22,6 +22,7 @@ class RawArticle:
     author: str | None = None
     category: str | None = None
     is_demo: bool = False
+    text_status: str = "full"
 
 
 def _to_bd_iso(dt: datetime | str | None) -> str:
@@ -87,11 +88,11 @@ class Ingestor:
         cur = self.conn.execute(
             """INSERT INTO articles(source_id, url, title, body, author, category, content_type, lang,
                    published_at, pub_date, fetched_at, sentiment, sentiment_label, simhash,
-                   sh_b0, sh_b1, sh_b2, sh_b3, cluster_id, word_count, is_demo)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                   sh_b0, sh_b1, sh_b2, sh_b3, cluster_id, word_count, text_status, is_demo)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (a.source_id, a.url, title, body, a.author, a.category, ctype, lang,
              published, published[:10], datetime.now(BD_TZ).isoformat(timespec="seconds"),
-             sent, label, sh, *bands, cluster, len(body_terms), int(a.is_demo)),
+             sent, label, sh, *bands, cluster, len(body_terms), a.text_status, int(a.is_demo)),
         )
         aid = cur.lastrowid
         if cluster is None:

@@ -253,3 +253,24 @@ dialog::backdrop { background: rgba(0,0,0,.45); }
   .kwic-l { text-align: left; direction: ltr; white-space: normal; }
   .kwic-r { white-space: normal; }
 }
+
+/* লাইভ সার্চ */
+.tabs button.live-tab { color: var(--red); }
+.tabs button.live-tab.active { color: var(--red); border-bottom-color: var(--red); }
+.live-form { display: flex; flex-direction: column; gap: 14px; }
+.lf-row { display: flex; flex-direction: column; gap: 6px; }
+.lf-row > input { font: inherit; font-size: 1.05rem; padding: 10px 12px; border: 1.5px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); }
+.lf-row > input:focus { border-color: var(--accent); outline: none; }
+.lf-row .dates { margin-top: 6px; }
+details.lf-row summary { cursor: pointer; }
+details.lf-row[open] summary { margin-bottom: 4px; }
+.live-sources { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 4px 14px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; max-height: 300px; overflow: auto; }
+.live-sources .grp { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; font-weight: 600; font-size: .88rem; margin-top: 4px; }
+.live-sources .grp button { font: inherit; font-size: .78rem; border: 0; background: transparent; color: var(--accent); cursor: pointer; padding: 0; }
+.progress { height: 10px; background: var(--surface-2); border-radius: 6px; overflow: hidden; margin: 10px 0; }
+.progress > div { height: 100%; background: var(--accent); transition: width .4s; }
+.progress.indeterminate > div { width: 30% !important; animation: slide 1.2s infinite ease-in-out; }
+@keyframes slide { from { margin-left: -30%; } to { margin-left: 100%; } }
+.live-log { font-size: .82rem; color: var(--muted); max-height: 160px; overflow: auto; background: var(--surface-2); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; }
+.live-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#live-history, #saved-list, #media-table { overflow-x: auto; }

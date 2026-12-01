@@ -4,6 +4,7 @@
     python -m newsbd crawl                    সব সোর্স থেকে নতুন খবর আনা
     python -m newsbd crawl --loop 900         প্রতি ১৫ মিনিটে চালিয়ে যাওয়া
     python -m newsbd backfill prothomalo --from 2024-01-01 --to 2024-12-31
+    python -m newsbd live বিএনপি --days 7 --source prothomalo --source dailystar
     python -m newsbd demo                     নমুনা ডেটা তৈরি
     python -m newsbd demo --clear             নমুনা ডেটা মুছে ফেলা
     python -m newsbd reindex                  KB বদলানোর পর সব খবর আবার বিশ্লেষণ
@@ -100,6 +101,20 @@ def cmd_reindex(a):
     print(f"{len(rows)} টি খবর আবার বিশ্লেষণ করা হয়েছে।")
 
 
+def cmd_live(a):
+    from . import live
+    c = _conn()
+    kb.sync_kb(c)
+    d0, d1 = (a.date_from, a.date_to) if a.date_from and a.date_to else live.default_range(a.days)
+    params = live.LiveParams(keyword=a.keyword, date_from=d0, date_to=d1, sources=a.source or [],
+                             providers=a.provider or ["google"], fetch_full=not a.no_fetch, max_links=a.max)
+    sid = live.create(c, params)
+    r = live.LiveSearch(c, sid, params).run()
+    print(f"লাইভ সার্চ #{sid}: {r.get('status')} · পাওয়া {r.get('found', 0)} · নতুন {r.get('added', 0)} · "
+          f"আগে ছিল {r.get('existing', 0)} · ব্যর্থ {r.get('failed', 0)}")
+    print(f"ওয়েবসাইটে দেখুন: http://localhost:8000/#live={sid}")
+
+
 def cmd_alerts(a):
     from .alerts import check
     for r in check(_conn(), send=not a.dry_run):
@@ -143,6 +158,17 @@ def main(argv=None):
     s.set_defaults(fn=cmd_demo)
 
     sub.add_parser("reindex", help="সব খবর আবার বিশ্লেষণ").set_defaults(fn=cmd_reindex)
+
+    s = sub.add_parser("live", help="লাইভ সার্চ: Google News/GDELT থেকে তখনই খবর আনা")
+    s.add_argument("keyword")
+    s.add_argument("--days", type=int, default=7, help="গত কত দিন (ডিফল্ট ৭)")
+    s.add_argument("--from", dest="date_from")
+    s.add_argument("--to", dest="date_to")
+    s.add_argument("--source", action="append", help="শুধু এই মিডিয়া (sources.yaml এর id), একাধিকবার দেওয়া যায়")
+    s.add_argument("--provider", action="append", choices=["google", "gdelt"])
+    s.add_argument("--max", type=int, default=1000)
+    s.add_argument("--no-fetch", action="store_true", help="পুরো লেখা না এনে শুধু শিরোনাম/সংক্ষেপ")
+    s.set_defaults(fn=cmd_live)
 
     s = sub.add_parser("alerts", help="সেভ করা সার্চের অ্যালার্ট পাঠানো")
     s.add_argument("--dry-run", action="store_true")

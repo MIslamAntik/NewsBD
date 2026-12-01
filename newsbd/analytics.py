@@ -33,6 +33,7 @@ class Filters:
     division: str | None = None
     title_only: bool = False
     expand_aliases: bool = True
+    live_search: int | None = None    # শুধু এই লাইভ সার্চে আনা খবর
 
 
 _alias_cache: dict[int, AliasIndex] = {}
@@ -92,6 +93,9 @@ def build_where(conn, f: Filters, alias: str = "a"):
     for eid in f.entities:
         where.append(f"{alias}.id IN (SELECT article_id FROM article_entities WHERE entity_id = ?)")
         args.append(eid)
+    if f.live_search:
+        where.append(f"{alias}.id IN (SELECT article_id FROM live_search_articles WHERE search_id = ?)")
+        args.append(f.live_search)
     if f.division:
         where.append(
             f"{alias}.id IN (SELECT ae.article_id FROM article_entities ae JOIN entities e ON e.id = ae.entity_id "

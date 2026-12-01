@@ -69,10 +69,12 @@ def filters(
     division: str | None = Query(None, description="বিভাগ (বাংলা বা ইংরেজি নাম)"),
     title_only: bool = Query(False, description="শুধু শিরোনামে খুঁজুন"),
     expand: bool = Query(True, description="নামের বাংলা/ইংরেজি সব রূপ যোগ করা"),
+    live: int | None = Query(None, description="শুধু এই লাইভ সার্চে আনা খবর (লাইভ সার্চের আইডি)"),
 ) -> Filters:
     return Filters(q=q, date_from=date_from or None, date_to=date_to or None, sources=source,
                    source_types=source_type, lang=lang or None, content_types=content_type, sentiment=sentiment,
-                   entities=entity, division=division or None, title_only=title_only, expand_aliases=expand)
+                   entities=entity, division=division or None, title_only=title_only, expand_aliases=expand,
+                   live_search=live)
 
 
 @app.get("/healthz", include_in_schema=False)
@@ -206,6 +208,71 @@ def saved_create(body: SavedSearchIn, c=Depends(conn)):
 @app.delete("/api/saved/{sid}", summary="সেভ করা সার্চ মুছে ফেলা")
 def saved_delete(sid: int, c=Depends(conn)):
     c.execute("DELETE FROM saved_searches WHERE id=?", (sid,))
+    c.commit()
+    return {"ok": True}
+
+
+# ---- লাইভ সার্চ
+
+class LiveIn(BaseModel):
+    keyword: str
+    date_from: str | None = None
+    date_to: str | None = None
+    days: int = 7
+    sources: list[str] = []
+    providers: list[str] = ["google"]
+    fetch_full: bool = True
+    max_links: int = 1000
+
+
+@app.get("/api/live/sources", summary="লাইভ সার্চের জন্য মিডিয়ার তালিকা (sources.yaml থেকে)")
+def live_sources():
+    from .crawler import load_sources
+    from .live import source_site
+    return [{"id": s.id, "name_bn": s.name_bn, "name_en": s.name_en, "lang": s.lang, "type": s.type,
+             "site": source_site(s)} for s in load_sources() if s.enabled]
+
+
+@app.post("/api/live", summary="লাইভ সার্চ শুরু: Google News/GDELT থেকে তখনই খবর আনা")
+def live_start(body: LiveIn):
+    from . import live
+    if not body.keyword.strip():
+        raise HTTPException(400, "কিওয়ার্ড দিন")
+    providers = [p for p in body.providers if p in ("google", "gdelt")] or ["google"]
+    if body.date_from and body.date_to:
+        d0, d1 = body.date_from, body.date_to
+    else:
+        d0, d1 = live.default_range(body.days)
+    try:
+        span = (datetime.fromisoformat(d1) - datetime.fromisoformat(d0)).days
+    except ValueError:
+        raise HTTPException(400, "তারিখ YYYY-MM-DD আকারে দিন")
+    if span > 366:
+        raise HTTPException(400, "লাইভ সার্চে সর্বোচ্চ এক বছরের সময় দেওয়া যায়")
+    sid = live.start_background(live.LiveParams(
+        keyword=body.keyword.strip(), date_from=d0, date_to=d1, sources=body.sources, providers=providers,
+        fetch_full=body.fetch_full, max_links=max(10, min(body.max_links, live.MAX_LINKS))))
+    return {"id": sid}
+
+
+@app.get("/api/live", summary="আগের লাইভ সার্চগুলো")
+def live_history(c=Depends(conn)):
+    from . import live
+    return live.history(c)
+
+
+@app.get("/api/live/{sid}", summary="লাইভ সার্চের অগ্রগতি")
+def live_status(sid: int, c=Depends(conn)):
+    from . import live
+    d = live.get(c, sid)
+    if not d:
+        raise HTTPException(404, "পাওয়া যায়নি")
+    return d
+
+
+@app.post("/api/live/{sid}/cancel", summary="চলমান লাইভ সার্চ থামানো")
+def live_cancel(sid: int, c=Depends(conn)):
+    c.execute("UPDATE live_searches SET status='cancelled' WHERE id=? AND status IN ('queued','running')", (sid,))
     c.commit()
     return {"ok": True}
 

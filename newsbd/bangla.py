@@ -95,7 +95,12 @@ def _stem_bn(tok: str) -> str:
 
 def _stem_bn_once(tok: str) -> str:
     for suf in _FOLDED_SUFFIXES:
-        if tok.endswith(suf) and len(tok) - len(suf) >= _MIN_STEM:
+        # কার-চিহ্ন দিয়ে শুরু প্রত্যয় (ের, ে) ছোট শব্দেও কাটা যায় (দলের -> দল); কিন্তু ব্যঞ্জন দিয়ে শুরু
+        # প্রত্যয় (র, রা, য়) কাটার পর অন্তত ৩ অক্ষর থাকতে হবে, নইলে সার/সারা -> "শা" হয়ে যায়
+        # লম্বা প্রত্যয় (গুলোর, দের) ভুলভাবে মেলার সম্ভাবনা কম, তাই সেগুলোতেও ২ অক্ষর যথেষ্ট
+        short_consonant = not unicodedata.category(suf[0]).startswith("M") and len(suf) < 3
+        min_len = _MIN_STEM + 1 if short_consonant else _MIN_STEM
+        if tok.endswith(suf) and len(tok) - len(suf) >= min_len:
             stem = tok[: -len(suf)]
             # স্টেমের শেষে শুধু কার-চিহ্ন/নুকতা থাকলে সেটা ভুল কাটা, বাদ দেওয়া
             if unicodedata.category(stem[-1]) == "Mn" and stem[-1] == "়":

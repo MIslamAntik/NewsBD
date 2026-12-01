@@ -19,6 +19,11 @@ USER_AGENT = os.environ.get(
 CRAWL_DELAY_SEC = float(os.environ.get("NEWSBD_CRAWL_DELAY", "1.5"))
 HTTP_TIMEOUT_SEC = float(os.environ.get("NEWSBD_HTTP_TIMEOUT", "20"))
 
+# লাইভ সার্চের উৎস (পরীক্ষার সময় নকল সার্ভারে পাঠানোর জন্য বদলানো যায়)
+GOOGLE_NEWS_BASE = os.environ.get("NEWSBD_GOOGLE_NEWS_BASE", "https://news.google.com")
+GOOGLE_NEWS_RSS_URL = os.environ.get("NEWSBD_GOOGLE_NEWS_RSS", GOOGLE_NEWS_BASE + "/rss/search")
+GDELT_DOC_URL = os.environ.get("NEWSBD_GDELT_DOC", "https://api.gdeltproject.org/api/v2/doc/doc")
+
 # প্রবেশাধিকার: দুটোই দিলে পুরো সাইট ও API তে HTTP Basic লগইন লাগবে
 AUTH_USER = os.environ.get("NEWSBD_AUTH_USER", "")
 AUTH_PASSWORD = os.environ.get("NEWSBD_AUTH_PASSWORD", "")

@@ -28,6 +28,12 @@ def test_same_term(a, b):
     assert bangla.term(a) == bangla.term(b)
 
 
+def test_no_overstemming():
+    # "সার" (fertiliser) আর "সারা" (whole) আলাদা থাকতে হবে, নইলে "সারা দেশে" কৃষির খবর হয়ে যায়
+    assert bangla.term("সার") == bangla.term("সারের")
+    assert bangla.term("সার") != bangla.term("সারা")
+
+
 def test_digits_and_zero_width():
     assert bangla.normalize("২০২৪") == "2024"
     assert bangla.clean("২০২৪") == "২০২৪"          # প্রদর্শনের টেক্সটে বাংলা অঙ্ক থাকে
